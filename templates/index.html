@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meeting Notes Tool</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary:   #1A3A5C;
+    --accent:    #2E86AB;
+    --accent2:   #E07B39;
+    --green:     #2D6A4F;
+    --bg:        #F0F4F8;
+    --card:      #FFFFFF;
+    --border:    #CBD5E0;
+    --text:      #1A202C;
+    --muted:     #718096;
+    --sidebar-w: 340px;
+    --radius:    10px;
+    --shadow:    0 2px 12px rgba(0,0,0,.10);
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── TOPBAR ── */
+  header {
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 24px;
+    height: 56px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    z-index: 10;
+  }
+  header .logo {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: .3px; }
+  header .version { font-size: 11px; color: #90CDF4; margin-left: 4px; }
+
+  header .spacer { flex: 1; }
+
+  /* Settings gear */
+  #settings-toggle {
+    background: none; border: none; cursor: pointer;
+    color: #90CDF4; font-size: 20px; padding: 4px 8px;
+    border-radius: 6px; transition: background .15s;
+  }
+  #settings-toggle:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── LEFT PANEL (input) ── */
+  .panel-input {
+    width: var(--sidebar-w);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+  }
+
+  .panel-input .panel-head {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-input .panel-head h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .6px;
+  }
+
+  #notes-area {
+    flex: 1;
+    padding: 16px 20px;
+    border: none;
+    resize: none;
+    font-family: "SF Mono", "Menlo", monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--text);
+    background: transparent;
+    outline: none;
+  }
+  #notes-area::placeholder { color: #A0AEC0; }
+
+  .panel-input .actions {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* ── BUTTONS ── */
+  .btn {
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #246d8a; }
+  .btn-primary:disabled { background: #A0AEC0; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--primary);
+    border: 1.5px solid var(--border);
+  }
+  .btn-secondary:hover { background: #E2E8F0; }
+  .btn-secondary:disabled { opacity: .5; cursor: not-allowed; }
+
+  .btn-success {
+    background: var(--green);
+    color: #fff;
+  }
+  .btn-success:hover { background: #1e4d37; }
+  .btn-success:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ── RIGHT PANEL (preview) ── */
+  .panel-preview {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-preview .panel-head {
+    padding: 16px 24px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card);
+  }
+  .panel-preview .panel-head h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    flex: 1;
+  }
+
+  .preview-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .empty-state .icon { font-size: 52px; opacity: .35; }
+  .empty-state h3 { font-size: 16px; font-weight: 600; }
+  .empty-state p  { font-size: 13px; max-width: 300px; line-height: 1.5; }
+
+  /* ── LOADING ── */
+  .loading-state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── RESULT CARDS ── */
+  .result-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Meeting header card */
+  .meeting-header-card {
+    background: var(--primary);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    color: #fff;
+  }
+  .meeting-header-card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .meeting-header-card input.editable-title {
+    background: none;
+    border: none;
+    border-bottom: 2px solid rgba(255,255,255,.3);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 700;
+    width: 100%;
+    outline: none;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+  }
+  .meeting-header-card input.editable-title:focus {
+    border-bottom-color: var(--accent);
+  }
+  .meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .meta-chip {
+    background: rgba(255,255,255,.12);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .meta-chip .chip-icon { opacity: .7; font-size: 11px; }
+
+  /* Generic section card */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-header .card-icon {
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .card-header h3 {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: var(--muted);
+  }
+  .card-body { padding: 14px 18px; }
+
+  .summary-text {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text);
+    font-style: italic;
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+  }
+
+  /* Themen */
+  .topic-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--bg);
+  }
+  .topic-item:last-child { border-bottom: none; }
+  .topic-item .topic-title {
+    font-size: 13px; font-weight: 600;
+    color: var(--accent); margin-bottom: 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .topic-item .topic-num {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    width: 18px; height: 18px;
+    font-size: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .topic-item .topic-body { font-size: 13px; color: var(--muted); line-height: 1.55; }
+
+  /* Entscheidungen */
+  .decision-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--bg);
+    font-size: 13px;
+  }
+  .decision-item:last-child { border-bottom: none; }
+  .decision-check {
+    background: #D1FAE5;
+    color: var(--green);
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Action Items Table */
+  .action-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .action-table th {
+    background: var(--primary);
+    color: #fff;
+    padding: 9px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+  }
+  .action-table th:first-child { border-radius: 7px 0 0 0; }
+  .action-table th:last-child  { border-radius: 0 7px 0 0; }
+  .action-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .action-table tr:last-child td { border-bottom: none; }
+  .action-table tr:nth-child(even) td { background: var(--bg); }
+  .action-table .task-cell { font-weight: 500; }
+  .action-table .deadline-cell {
+    white-space: nowrap;
+    color: var(--accent2);
+    font-weight: 600;
+  }
+  .action-table .owner-cell { color: var(--primary); }
+  .action-accent { border-left: 3px solid var(--accent2); }
+
+  /* Next meeting banner */
+  .next-meeting {
+    background: #FFFBEB;
+    border: 1.5px solid #FBD38D;
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .next-meeting .nm-icon { font-size: 20px; }
+  .next-meeting .nm-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .next-meeting .nm-value { font-size: 14px; font-weight: 600; color: var(--primary); }
+
+  /* ── SETTINGS PANEL ── */
+  .settings-panel {
+    position: fixed;
+    top: 56px; right: 0;
+    width: 300px;
+    background: var(--card);
+    border-left: 1px solid var(--border);
+    box-shadow: -4px 0 20px rgba(0,0,0,.08);
+    padding: 20px;
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+    z-index: 100;
+    height: calc(100vh - 56px);
+    overflow-y: auto;
+  }
+  .settings-panel.open { display: flex; }
+  .settings-panel h3 {
+    font-size: 13px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .6px; color: var(--muted);
+  }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .field input, .field select {
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .toggle-row .toggle-label { font-weight: 500; }
+  .toggle {
+    width: 42px; height: 24px;
+    background: var(--border);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: background .2s;
+    border: none;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { transform: translateX(18px); }
+
+  .settings-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0;
+  }
+
+  /* ── ERROR TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #FC8181;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    transition: transform .25s ease;
+    z-index: 999;
+    max-width: 420px;
+    text-align: center;
+  }
+  #toast.visible { transform: translateX(-50%) translateY(0); }
+
+  /* ── EXAMPLE BUTTON ── */
+  .example-btn {
+    font-size: 12px;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+  }
+  .example-btn:hover { color: var(--primary); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header>
+  <div class="logo">📋</div>
+  <h1>Meeting Notes Tool <span class="version">v1.0</span></h1>
+  <div class="spacer"></div>
+  <button id="settings-toggle" title="Einstellungen">⚙️</button>
+</header>
+
+<!-- SETTINGS PANEL -->
+<div class="settings-panel" id="settings-panel">
+  <h3>Einstellungen</h3>
+
+  <div class="toggle-row">
+    <span class="toggle-label">KI-Verarbeitung (Ollama)</span>
+    <button class="toggle on" id="ai-toggle" aria-checked="true"></button>
+  </div>
+
+  <div class="field" id="model-field">
+    <label>Ollama Modell</label>
+    <select id="model-select">
+      <option value="llama3.2">llama3.2</option>
+      <option value="llama3.1">llama3.1</option>
+      <option value="mistral">mistral</option>
+      <option value="gemma3">gemma3</option>
+      <option value="phi4">phi4</option>
+    </select>
+  </div>
+
+  <div class="field" id="url-field">
+    <label>Ollama Server URL</label>
+    <input type="text" id="ollama-url" value="http://localhost:11434" />
+  </div>
+
+  <hr class="settings-divider">
+
+  <h3>Ollama installieren</h3>
+  <p style="font-size:12px;color:var(--muted);line-height:1.5">
+    Noch kein Ollama? Installiere es von <strong>ollama.com</strong>, dann starte mit:<br>
+    <code style="background:var(--bg);padding:2px 5px;border-radius:4px;font-size:11px">ollama serve</code><br><br>
+    Modell herunterladen:<br>
+    <code style="background:var(--bg);padding:2px 5px;border-radius:4px;font-size:11px">ollama pull llama3.2</code>
+  </p>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- INPUT PANEL -->
+  <div class="panel-input">
+    <div class="panel-head">
+      <h2>Meeting-Notizen</h2>
+    </div>
+    <textarea
+      id="notes-area"
+      placeholder="Füge hier deine Meeting-Notizen ein…
+
+Beispiel:
+- Datum, Uhrzeit, Ort
+- Teilnehmer
+- Diskutierte Themen
+- Entscheidungen
+- Action Items"></textarea>
+    <div class="actions">
+      <button class="btn btn-primary" id="process-btn">
+        <span>✨</span> Aufbereiten
+      </button>
+      <button class="btn btn-success" id="export-btn" disabled>
+        <span>⬇️</span> PDF herunterladen
+      </button>
+      <button class="example-btn" id="example-btn">Beispieldaten laden</button>
+    </div>
+  </div>
+
+  <!-- PREVIEW PANEL -->
+  <div class="panel-preview">
+    <div class="panel-head">
+      <h2>Vorschau</h2>
+      <span id="status-badge" style="font-size:12px;color:var(--muted)">Warte auf Eingabe…</span>
+    </div>
+    <div class="preview-body" id="preview-body">
+      <div class="empty-state" id="empty-state">
+        <div class="icon">📄</div>
+        <h3>Noch keine Notizen</h3>
+        <p>Füge deine Meeting-Notizen links ein und klicke auf <strong>Aufbereiten</strong>.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let currentData = null;
+let useAI = true;
+
+// ── Settings toggle ────────────────────────────────────────────────────────
+document.getElementById("settings-toggle").addEventListener("click", () => {
+  document.getElementById("settings-panel").classList.toggle("open");
+});
+
+document.addEventListener("click", e => {
+  const panel = document.getElementById("settings-panel");
+  const toggle = document.getElementById("settings-toggle");
+  if (panel.classList.contains("open") && !panel.contains(e.target) && e.target !== toggle) {
+    panel.classList.remove("open");
+  }
+});
+
+// ── AI Toggle ──────────────────────────────────────────────────────────────
+document.getElementById("ai-toggle").addEventListener("click", function() {
+  useAI = !useAI;
+  this.classList.toggle("on", useAI);
+  this.setAttribute("aria-checked", useAI);
+  const modelField = document.getElementById("model-field");
+  const urlField   = document.getElementById("url-field");
+  modelField.style.opacity = useAI ? "1" : ".4";
+  urlField.style.opacity   = useAI ? "1" : ".4";
+});
+
+// ── Example data ───────────────────────────────────────────────────────────
+const EXAMPLE_NOTES = `Q3 Planning Meeting
+Datum: 15. Mai 2026, 10:00-11:30 Uhr
+Ort: Konferenzraum B2 / Hybrid
+
+Teilnehmer:
+- Anna Müller (Produktleitung)
+- Max Schneider (Entwicklung)
+- Lisa Weber (Design)
+- Tom Fischer (Marketing)
+- Sarah Klein (remote)
+
+---
+
+1. Review Q2 OKRs
+Anna präsentierte die Q2-Ergebnisse. Produktivitätsziel zu 87% erreicht.
+Technische Schulden kosteten ca. 2 Wochen Entwicklungszeit. Refactoring ist abgeschlossen.
+
+2. Feature Roadmap Q3
+Priorisiert: Dark Mode (höchste Priorität, Launch bis 30. Juni), CSV-Export, Mobile Performance.
+Lisa zeigt Mockups – kleine Farbpaletten-Anpassung gewünscht, erledigt bis Ende Woche.
+CSV-Export in Q3, Excel folgt in Q4 – alle einverstanden.
+
+3. Marketing Kampagne
+Budget: 15.000€. Fokus LinkedIn + Newsletter. Influencer-Kooperationen on hold.
+
+4. Ressourcen
+Junior Jonas Bauer startet 1. Juni. Max übernimmt Onboarding.
+Figma Enterprise (1.200€/Jahr) – Budget-Genehmigung noch ausstehend.
+
+---
+Entscheidungen:
+- Dark Mode als erstes Q3-Feature, Launch bis 30. Juni
+- CSV in Q3, Excel in Q4
+- Marketing-Budget 15.000€ genehmigt
+- Influencer-Koops gestrichen
+
+Nächstes Meeting: Sprint Review 29. Mai 2026, 14:00 Uhr (Online)`;
+
+document.getElementById("example-btn").addEventListener("click", () => {
+  document.getElementById("notes-area").value = EXAMPLE_NOTES;
+});
+
+// ── Process ────────────────────────────────────────────────────────────────
+document.getElementById("process-btn").addEventListener("click", processNotes);
+
+async function processNotes() {
+  const notes = document.getElementById("notes-area").value.trim();
+  if (!notes) { showToast("Bitte zuerst Meeting-Notizen eingeben."); return; }
+
+  const processBtn = document.getElementById("process-btn");
+  const exportBtn  = document.getElementById("export-btn");
+  const statusBadge = document.getElementById("status-badge");
+
+  processBtn.disabled = true;
+  processBtn.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;display:inline-block"></span> Verarbeite…';
+  exportBtn.disabled = true;
+  statusBadge.textContent = useAI ? "KI analysiert Notizen…" : "Verarbeite Notizen…";
+  showLoading();
+
+  try {
+    const resp = await fetch("/api/process", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        notes,
+        model:      document.getElementById("model-select").value,
+        ollama_url: document.getElementById("ollama-url").value,
+        use_ai:     useAI
+      })
+    });
+    const json = await resp.json();
+
+    if (!resp.ok || json.error) {
+      throw new Error(json.error || "Unbekannter Fehler");
+    }
+
+    currentData = json.data;
+    renderPreview(currentData);
+    exportBtn.disabled = false;
+    statusBadge.innerHTML = '<span style="color:#2D6A4F">✓ Aufbereitet</span>';
+  } catch (err) {
+    showToast(err.message);
+    showEmpty();
+    statusBadge.textContent = "Fehler beim Verarbeiten";
+  } finally {
+    processBtn.disabled = false;
+    processBtn.innerHTML = '<span>✨</span> Aufbereiten';
+  }
+}
+
+// ── Export ─────────────────────────────────────────────────────────────────
+document.getElementById("export-btn").addEventListener("click", async () => {
+  if (!currentData) return;
+  const btn = document.getElementById("export-btn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;display:inline-block"></span> Erstelle PDF…';
+
+  try {
+    const resp = await fetch("/api/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: currentData })
+    });
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error || "PDF-Erstellung fehlgeschlagen");
+    }
+    const blob = await resp.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url;
+    a.download = (currentData.titel || "Meeting-Protokoll") + ".pdf";
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>⬇️</span> PDF herunterladen';
+  }
+});
+
+// ── Render Preview ─────────────────────────────────────────────────────────
+function renderPreview(d) {
+  const body = document.getElementById("preview-body");
+  body.innerHTML = "";
+
+  const grid = document.createElement("div");
+  grid.className = "result-grid";
+
+  // Header card
+  const headerCard = document.createElement("div");
+  headerCard.className = "meeting-header-card";
+  headerCard.innerHTML = `
+    <input class="editable-title" value="${esc(d.titel || 'Meeting-Protokoll')}" id="edit-title" />
+    <div class="meta-chips">
+      ${ chip("📅", d.datum || "—") }
+      ${ chip("🕐", d.uhrzeit || "—") }
+      ${ chip("📍", d.ort || "—") }
+      ${ chip("👥", formatParticipants(d.teilnehmer)) }
+    </div>`;
+  headerCard.querySelector("#edit-title").addEventListener("input", function() {
+    currentData.titel = this.value;
+  });
+  grid.appendChild(headerCard);
+
+  // Summary
+  if (d.zusammenfassung) {
+    grid.appendChild(makeCard("💡", "Zusammenfassung", `
+      <p class="summary-text">${esc(d.zusammenfassung)}</p>`));
+  }
+
+  // Themen
+  if (d.themen?.length) {
+    const themenHtml = d.themen.map((t, i) => `
+      <div class="topic-item">
+        <div class="topic-title">
+          <span class="topic-num">${i+1}</span>
+          ${esc(t.titel)}
+        </div>
+        <div class="topic-body">${esc(t.inhalt)}</div>
+      </div>`).join("");
+    grid.appendChild(makeCard("💬", "Diskutierte Themen", themenHtml));
+  }
+
+  // Entscheidungen
+  if (d.entscheidungen?.length) {
+    const html = d.entscheidungen.map(e => `
+      <div class="decision-item">
+        <span class="decision-check">✓</span>
+        <span>${esc(e)}</span>
+      </div>`).join("");
+    grid.appendChild(makeCard("✅", "Entscheidungen", html));
+  }
+
+  // Action Items
+  const aiItems = d.action_items || [];
+  const aiHtml = aiItems.length
+    ? `<table class="action-table">
+        <thead>
+          <tr>
+            <th>Aufgabe</th>
+            <th>Verantwortlich</th>
+            <th>Deadline</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${aiItems.map(a => `
+            <tr class="action-accent">
+              <td class="task-cell">${esc(a.aufgabe)}</td>
+              <td class="owner-cell">${esc(a.verantwortlich)}</td>
+              <td class="deadline-cell">${esc(a.deadline)}</td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`
+    : `<p style="color:var(--muted);font-size:13px">Keine Action Items erfasst.</p>`;
+  grid.appendChild(makeCard("🎯", "Action Items", aiHtml));
+
+  // Next meeting
+  if (d.naechstes_meeting && d.naechstes_meeting !== "Nicht geplant") {
+    const nm = document.createElement("div");
+    nm.className = "next-meeting";
+    nm.innerHTML = `
+      <span class="nm-icon">📆</span>
+      <div>
+        <div class="nm-label">Nächstes Meeting</div>
+        <div class="nm-value">${esc(d.naechstes_meeting)}</div>
+      </div>`;
+    grid.appendChild(nm);
+  }
+
+  body.appendChild(grid);
+}
+
+function makeCard(icon, title, bodyHtml) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="card-header">
+      <span class="card-icon">${icon}</span>
+      <h3>${title}</h3>
+    </div>
+    <div class="card-body">${bodyHtml}</div>`;
+  return card;
+}
+
+function chip(icon, text) {
+  return `<div class="meta-chip"><span class="chip-icon">${icon}</span>${esc(text)}</div>`;
+}
+
+function formatParticipants(list) {
+  if (!list?.length) return "—";
+  if (list.length <= 2) return list.join(", ");
+  return `${list.slice(0,2).join(", ")} +${list.length - 2}`;
+}
+
+function esc(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function showLoading() {
+  const body = document.getElementById("preview-body");
+  body.innerHTML = `<div class="loading-state">
+    <div class="spinner"></div>
+    <p>KI analysiert deine Meeting-Notizen…</p>
+  </div>`;
+}
+
+function showEmpty() {
+  const body = document.getElementById("preview-body");
+  body.innerHTML = `<div class="empty-state" id="empty-state">
+    <div class="icon">📄</div>
+    <h3>Noch keine Notizen</h3>
+    <p>Füge deine Meeting-Notizen links ein und klicke auf <strong>Aufbereiten</strong>.</p>
+  </div>`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("visible");
+  setTimeout(() => t.classList.remove("visible"), 4000);
+}
+</script>
+</body>
+</html>

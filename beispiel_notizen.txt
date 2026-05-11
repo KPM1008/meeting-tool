@@ -1,0 +1,51 @@
+Quarterly Planning Meeting - Q3 2026
+Datum: 15. Mai 2026, 10:00-11:30 Uhr
+Ort: Konferenzraum B2 / Hybrid
+
+Teilnehmer:
+- Anna Müller (Produktleitung)
+- Max Schneider (Entwicklung)
+- Lisa Weber (Design)
+- Tom Fischer (Marketing)
+- Sarah Klein (remote)
+
+---
+
+Agenda und Gesprächsnotizen:
+
+1. Review Q2 OKRs
+Anna präsentierte die Q2-Ergebnisse. Produktivitätsziel zu 87% erreicht, leicht unter Plan.
+Hauptgrund: Technische Schulden in der Datenbankschicht haben ca. 2 Wochen Entwicklungszeit gekostet.
+Max erklärt dass das Refactoring jetzt abgeschlossen ist und Q3 unbelastet starten kann.
+
+2. Feature Roadmap Q3
+Drei Features priorisiert:
+- Dark Mode (Designphase abgeschlossen, ready to implement) - höchste Priorität
+- Export-Funktion als CSV/Excel
+- Mobile App Optimierung (Performance)
+
+Lisa zeigt Mockups für Dark Mode. Team gibt positives Feedback, kleine Änderung bei der Farbpalette
+der Buttons gewünscht (mehr Kontrast). Lisa passt das bis Ende der Woche an.
+
+Diskussion über die Export-Funktion: Kunden haben das Feature am meisten angefragt laut Tom.
+Sarah schlägt vor zuerst CSV zu implementieren, Excel folgt in Q4. Alle stimmen zu.
+
+3. Marketing Kampagne Q3
+Tom präsentiert Ideen für Launch-Kampagne zum Dark Mode Release. Budget: 15.000€.
+Fokus auf LinkedIn und Newsletter. Influencer-Kooperationen on hold, zu teuer.
+
+4. Ressourcen
+Neuer Junior-Entwickler Jonas Bauer startet am 1. Juni. Max übernimmt Onboarding.
+Budget-Anfrage für zusätzliches Design-Tool (Figma Enterprise): 1.200€/Jahr - muss noch genehmigt werden.
+
+---
+
+Entscheidungen:
+- Dark Mode wird als erstes Q3-Feature umgesetzt (Ziel: Launch bis 30. Juni)
+- CSV-Export in Q3, Excel-Export verschoben auf Q4
+- Marketing-Budget von 15.000€ für Q3 genehmigt
+- Influencer-Kooperationen für dieses Quartal gestrichen
+
+---
+
+Nächstes Meeting: Sprint Review am 29. Mai 2026, 14:00 Uhr (online)
