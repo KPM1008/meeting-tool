@@ -532,7 +532,7 @@ Beispiele:
     # PDF erstellen
     print("Erstelle PDF…")
     build_pdf(data, output_path)
-    print(f"Fertig! Offne mit: open \"{output_path}\"")
+    print(f"Fertig! Öffne mit: open \"{output_path}\"")
 
 
 if __name__ == "__main__":
